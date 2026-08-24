@@ -1,0 +1,23 @@
+{
+  "name": "enquete-rsp",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Rhône Solaire Pro — questionnaire de découverte, builder et tableau de bord",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src",
+    "test": "node src/lib/questionOrder.test.mjs"
+  },
+  "dependencies": {
+    "firebase": "^10.12.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.7"
+  }
+}

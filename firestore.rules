@@ -58,11 +58,32 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Référentiel de questions et métadonnées : lecture pour les connectés
+    // Référentiel de questions, partagé par tous les commerciaux.
     match /questions/{id} {
-      allow read:  if signedIn();
-      allow write: if isAdmin();
+      allow read: if signedIn();
+
+      // L'admin fait ce qu'il veut. Un commercial peut proposer une question,
+      // à condition de s'en déclarer l'auteur (il ne peut pas la faire passer
+      // pour une question d'admin, qui serait visible par tous d'emblée).
+      allow create: if isAdmin()
+                    || (signedIn() && request.resource.data.createdBy == myCommercialId());
+
+      // Un commercial ne peut toucher qu'à sa propre visibilité : la seule
+      // clé modifiable est hiddenBy, et dedans, la sienne uniquement.
+      allow update: if isAdmin()
+                    || (signedIn()
+                        && request.resource.data.diff(resource.data)
+                             .affectedKeys().hasOnly(['hiddenBy'])
+                        // get(..., {}) : les questions écrites avant l'ajout du
+                        // champ hiddenBy n'ont pas encore la clé.
+                        && request.resource.data.hiddenBy
+                             .diff(resource.data.get('hiddenBy', {}))
+                             .affectedKeys().hasOnly([myCommercialId()]));
+
+      // Suppression réservée à l'admin : elle vaut pour tout le monde.
+      allow delete: if isAdmin();
     }
+    // Métadonnées (agrégats de repli) : lecture pour les connectés
     match /meta/{id} {
       allow read:  if signedIn();
       allow write: if isAdmin();

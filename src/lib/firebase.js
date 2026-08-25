@@ -2,15 +2,38 @@
  * Point d'entrée unique vers Firebase (SDK modulaire v10).
  *
  * L'ancienne version chargeait trois scripts `-compat` depuis gstatic à
- * l'exécution, avec la config en dur dans le HTML. Ici la config vient des
- * variables d'environnement Vite et le SDK est bundlé — plus de course au
- * chargement, donc plus besoin d'attendre `__rspFirebaseReady`.
+ * l'exécution, avec la config en dur dans le HTML. Ici le SDK est bundlé —
+ * plus de course au chargement, donc plus besoin d'attendre
+ * `__rspFirebaseReady`.
  */
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-const firebaseConfig = {
+/**
+ * Configuration du projet `questionnaire-rsp`, en repli.
+ *
+ * Une clé web Firebase n'est pas un secret : elle identifie le projet, elle
+ * n'autorise rien. Elle est de toute façon inlinée dans le bundle client et
+ * donc lisible par n'importe qui. La sécurité repose entièrement sur
+ * `firestore.rules` et sur les domaines autorisés dans Authentication.
+ *
+ * Ce repli existe parce que Vite inline `import.meta.env` **au moment du
+ * build** : une variable oubliée sur la plateforme de déploiement ne produit
+ * pas une erreur de build mais une application blanche en production. Le coût
+ * d'un tel oubli était sans commune mesure avec le bénéfice.
+ */
+const DEFAULT_CONFIG = {
+  apiKey: 'AIzaSyD9bDKYQcaHU1NmGNuyT3SdtWyx8AkwiS0',
+  authDomain: 'questionnaire-rsp.firebaseapp.com',
+  projectId: 'questionnaire-rsp',
+  storageBucket: 'questionnaire-rsp.firebasestorage.app',
+  messagingSenderId: '565525479215',
+  appId: '1:565525479215:web:8462c64e472664fd04ebda',
+};
+
+/** Les variables d'environnement restent prioritaires (autre projet, recette). */
+const fromEnv = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -19,14 +42,15 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const missing = Object.entries(firebaseConfig)
-  .filter(([, v]) => !v)
-  .map(([k]) => k);
+const firebaseConfig = Object.fromEntries(
+  Object.entries(DEFAULT_CONFIG).map(([key, value]) => [key, fromEnv[key] || value])
+);
 
-if (missing.length) {
-  console.error(
-    `[firebase] configuration incomplète (${missing.join(', ')}). ` +
-      'Copiez .env.example vers .env.local et renseignez les variables VITE_FIREBASE_*.'
+const usingDefaults = Object.keys(DEFAULT_CONFIG).filter((k) => !fromEnv[k]);
+if (usingDefaults.length) {
+  console.warn(
+    `[firebase] variables d'environnement absentes (${usingDefaults.join(', ')}) — ` +
+      `repli sur la configuration du projet « ${firebaseConfig.projectId} ».`
   );
 }
 

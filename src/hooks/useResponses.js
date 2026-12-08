@@ -109,6 +109,33 @@ export function useResponses(user) {
     }
   }, []);
 
+  /** Ajoute un commercial ; renvoie un message d'erreur ou null. */
+  const addCommercial = useCallback(
+    async ({ name, email }) => {
+      const cleanName = name.trim();
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanName || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) return 'Nom et email valides requis.';
+      if (commerciaux.some((c) => (c.email || '').toLowerCase() === cleanEmail)) return 'Cet email est déjà enregistré.';
+      const max = commerciaux.reduce((m, c) => {
+        const n = parseInt(String(c.id).replace(/^c/, ''), 10);
+        return Number.isFinite(n) && n > m ? n : m;
+      }, 0);
+      const id = `c${max + 1}`;
+      try {
+        await repo.createCommercial(id, { name: cleanName, email: cleanEmail });
+        setCommerciaux((prev) => [
+          ...prev,
+          { id, name: cleanName, email: cleanEmail, active: true, responses: 0, completion: 100, uid: null },
+        ]);
+        return null;
+      } catch (err) {
+        console.error('Erreur ajout commercial', err);
+        return err.message || "Impossible d'ajouter le commercial.";
+      }
+    },
+    [commerciaux]
+  );
+
   return {
     responses,
     commerciaux,
@@ -121,5 +148,6 @@ export function useResponses(user) {
     importHistorical,
     seed,
     toggleCommercialActive,
+    addCommercial,
   };
 }

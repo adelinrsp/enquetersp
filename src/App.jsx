@@ -127,6 +127,7 @@ export default function App() {
               seedState={data.seedState}
               onSeed={() => data.seed(questionnaire.questions)}
               onToggleActive={data.toggleCommercialActive}
+              onAdd={data.addCommercial}
             />
           )}
         </main>

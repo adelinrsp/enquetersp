@@ -66,6 +66,13 @@ export function linkCommercialAccount(commercialId, uid) {
   return setDoc(doc(db, 'commerciaux', commercialId), { uid }, { merge: true });
 }
 
+/** Crée une fiche commercial (admins). Le compte se crée à sa 1re connexion. */
+export async function createCommercial(id, { name, email }) {
+  const ref = doc(db, 'commerciaux', id);
+  if ((await getDoc(ref)).exists()) throw new Error(`L'identifiant ${id} existe déjà.`);
+  await setDoc(ref, { name, email, active: true });
+}
+
 export function setCommercialActive(commercialId, active) {
   return setDoc(doc(db, 'commerciaux', commercialId), { active }, { merge: true });
 }

@@ -1,4 +1,5 @@
 /** Gestion des comptes commerciaux (administrateurs). */
+import { useState } from 'react';
 import { C, GRADIENT } from '../theme.js';
 import { initialsOf } from '../lib/format.js';
 
@@ -11,7 +12,83 @@ function Stat({ value, label }) {
   );
 }
 
-export function CommerciauxView({ commerciaux, seedState, onSeed, onToggleActive }) {
+const inputStyle = {
+  flex: 1,
+  minWidth: 160,
+  padding: '10px 12px',
+  borderRadius: 10,
+  border: `1.5px solid ${C.border}`,
+  fontSize: 13,
+  outline: 'none',
+};
+
+function AddCommercialForm({ onAdd }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok, text }
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setMsg(null);
+    const err = await onAdd({ name, email });
+    setBusy(false);
+    if (err) setMsg({ ok: false, text: err });
+    else {
+      setMsg({ ok: true, text: `${name.trim()} ajouté — il pourra créer son mot de passe à sa première connexion.` });
+      setName('');
+      setEmail('');
+    }
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      style={{
+        background: C.white,
+        borderRadius: 12,
+        padding: '16px 20px',
+        border: `1.5px solid ${C.border}`,
+        marginBottom: 16,
+      }}
+    >
+      <div style={{ fontSize: 13, fontWeight: 700, color: C.navy, marginBottom: 10 }}>Ajouter un commercial</div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <input style={inputStyle} placeholder="Prénom Nom" value={name} onChange={(e) => setName(e.target.value)} />
+        <input
+          style={inputStyle}
+          type="email"
+          placeholder="email@rhonesolairepro.fr"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          style={{
+            padding: '10px 18px',
+            borderRadius: 10,
+            border: 'none',
+            background: C.navy,
+            color: '#fff',
+            fontSize: 12,
+            fontWeight: 700,
+            cursor: busy ? 'default' : 'pointer',
+          }}
+        >
+          {busy ? 'Ajout…' : 'Ajouter'}
+        </button>
+      </div>
+      {msg && (
+        <div style={{ marginTop: 8, fontSize: 12, color: msg.ok ? C.green : C.red }}>{msg.text}</div>
+      )}
+    </form>
+  );
+}
+
+export function CommerciauxView({ commerciaux, seedState, onSeed, onToggleActive, onAdd }) {
   const seedLabel =
     seedState === 'seeded'
       ? '✓ Données importées'
@@ -47,6 +124,8 @@ export function CommerciauxView({ commerciaux, seedState, onSeed, onToggleActive
           {seedLabel}
         </button>
       </div>
+
+      {onAdd && <AddCommercialForm onAdd={onAdd} />}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {commerciaux.map((c) => (
